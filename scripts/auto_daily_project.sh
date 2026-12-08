@@ -2,6 +2,10 @@
 # Build daily snapshot package
 # ***current working directory must be project dir (e.g. rsyslog)***
 
+if [ "${1:-}" = "--supports-calendar-daily" ]; then
+    exit 0
+fi
+
 # Note: Launchpad does not work with the git hash inside the version
 # number, because it checks if the version number as whole is larger
 # than what exists. This obviously is not always the case with hashes.
@@ -51,6 +55,25 @@ else
 fi
 LAUNCHPAD_VERSION=`echo $VERSION | cut -d. -f1-3`${CUSTOMBUILD}
 PROJECT=`echo $szSourceBase | cut -d- -f1`
+CALENDAR_DAILY=false
+if [ "$PROJECT" = "rsyslog" ] && [ "$UPLOAD_PPA" = "daily-stable" ]; then
+    CALENDAR_DAILY=true
+    if [ -n "$CUSTOMBUILD_ARG" ] ||
+       ! [[ "${RSYSLOG_DAILY_CALENDAR_VERSION:-}" =~ ^8\.[0-9]{2}(0[1-9]|1[0-2])\.([1-9]|[12][0-9]|3[01])$ ]] ||
+       [ "$szSourceFile" != "rsyslog-${RSYSLOG_DAILY_CALENDAR_VERSION}.tar.gz" ]; then
+        echo "ERROR: rsyslog daily-stable requires an explicit calendar-versioned tarball; refusing legacy version" >&2
+        exit 1
+    fi
+    if ! tarball_version="$(tar -xOf "$szSourceFile" "$szSourceBase/.tarball-version")" ||
+       [ "$tarball_version" != "$RSYSLOG_DAILY_CALENDAR_VERSION" ]; then
+        echo "ERROR: daily tarball does not contain its declared version" >&2
+        exit 1
+    fi
+    CUSTOMBUILD=""
+    LAUNCHPAD_VERSION="$RSYSLOG_DAILY_CALENDAR_VERSION"
+    calendar_digest="$(sha256sum "$szSourceFile")" || exit 1
+    calendar_digest="${calendar_digest%% *}"
+fi
 PROJECT_SONAME=$PROJECT$(cat CURR_LIBSONAME 2>/dev/null || true)
 VERSION_FILE="LAST_VERSION.$BRANCH.$szPlatform"
 szReplaceFile="${PROJECT}_$LAUNCHPAD_VERSION"
@@ -92,7 +115,13 @@ fi
 # $VERSION_FILE must not exist. If it does not exist, an
 # error message is emitted (this is OK) and the build is
 # done. So you can delete it to trigger a new build.
-if [ "$VERSION" == "`cat $VERSION_FILE`" ]; then
+if [ -f "$VERSION_FILE" ] && [ "$VERSION" = "$(cat "$VERSION_FILE")" ]; then
+    if [ "$CALENDAR_DAILY" = true ] &&
+       { [ ! -f "$VERSION_FILE.sha256" ] ||
+         [ "$calendar_digest" != "$(cat "$VERSION_FILE.sha256")" ]; }; then
+        echo "ERROR: refusing to reuse daily version $VERSION for different inputs" >&2
+        exit 1
+    fi
 	echo "version $VERSION already built, exiting"
 	rm *.tar.gz
 	exit 0
@@ -121,7 +150,7 @@ if [ $? -ne 0 ]; then
 	echo error extracting source tarball
 	exit 1
 fi
-mv $szSourceFile $szReplaceFile.orig.tar.gz
+mv "$szSourceFile" "$szReplaceFile.orig.tar.gz" || exit 1
 
 # Vendor suffix when plain upstream version conflicts with Ubuntu primary archive
 VENDOR_SUFFIX=""
@@ -146,17 +175,17 @@ fi
 if [ -n "$VENDOR_SUFFIX" ]; then
     # Keep ${PROJECT}-${LAUNCHPAD_VERSION}/ — same top-level dir as in VENDOR_ORIG
     SOURCE_WORKDIR="$szSourceBase"
-    cd "$SOURCE_WORKDIR"
+    cd "$SOURCE_WORKDIR" || exit 1
 else
-    mv "$szSourceBase" "$LAUNCHPAD_VERSION"
+    mv "$szSourceBase" "$LAUNCHPAD_VERSION" || exit 1
     SOURCE_WORKDIR="$LAUNCHPAD_VERSION"
-    cd "$SOURCE_WORKDIR"
+    cd "$SOURCE_WORKDIR" || exit 1
 fi
 ls -l ..
 ls -l ../$szPlatform
 ls -l ../$szPlatform/$BRANCH
 ls -l ../$szPlatform/$BRANCH/debian
-cp -rv ../$szPlatform/$BRANCH/debian .
+cp -rv "../$szPlatform/$BRANCH/debian" . || exit 1
 pwd
 ls -l
 
@@ -168,9 +197,18 @@ NEW_ENTRY="$PROJECT ($LAUNCHPAD_VERSION-0adiscon1$szPlatform) $szPlatform; urgen
  -- Adiscon package maintainers <adiscon-pkg-maintainers@adiscon.com>  $(date -R)
 "
 # Prepend the new changelog entry to the file
-echo -e "$NEW_ENTRY\n$(cat debian/changelog)" > debian/changelog
+old_changelog="$(cat debian/changelog)" || exit 1
+printf '%s\n%s\n' "$NEW_ENTRY" "$old_changelog" > debian/changelog || exit 1
 echo " OUTPUT debian/changelog:" 
 cat debian/changelog
+
+if [ "$CALENDAR_DAILY" = true ]; then
+    candidate="$LAUNCHPAD_VERSION-0adiscon1$szPlatform"
+    if ! python3 "$SCRIPT_DIR/check-daily-upgrade.py" "$PPA" "$szPlatform" "$candidate"; then
+        echo "ERROR: cannot verify that $candidate upgrades the existing PPA; no upload" >&2
+        exit 1
+    fi
+fi
 
 # Build Source package now!
 if [ -v PACKAGE_SIGNING_KEY_ID ]; then
@@ -194,14 +232,17 @@ if [ -v PACKAGE_SIGNING_KEY_ID ]; then
 	# If there is a key defined, upload changes to PPA now!
 	echo "Upload to $PPA/$UPLOAD_PPA"
 	# debuild -k already signed; without --no-re-sign debsign prompts [Yn]
-	debsign --no-re-sign -k $PACKAGE_SIGNING_KEY_ID `ls *.changes`
+	debsign --no-re-sign -k $PACKAGE_SIGNING_KEY_ID `ls *.changes` || exit 1
 	dput -f $PPA/$UPLOAD_PPA `ls *.changes`
 	if [ $? -ne 0 ]; then
 	         echo "fail in dput, PPA upload to Launchpad failed" | mutt -s "$PROJECT_SONAME daily build failed!" $RS_NOTIFY_EMAIL
 		exit 1
 	fi
 	#cleanup
-	echo $VERSION >$VERSION_FILE
+	if [ "$CALENDAR_DAILY" = true ]; then
+	    printf '%s\n' "$calendar_digest" > "$VERSION_FILE.sha256" || exit 1
+	fi
+	printf '%s\n' "$VERSION" > "$VERSION_FILE" || exit 1
 	#exit # do this for testing
 	rm -rf "$SOURCE_WORKDIR"
 	rm -v $szReplaceFile*.dsc $szReplaceFile*.build $szReplaceFile*.changes $szReplaceFile*.upload *.tar.gz

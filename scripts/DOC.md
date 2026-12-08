@@ -105,3 +105,18 @@ Launchpad rejects uploads when `package_X.Y.Z.orig.tar.gz` already exists in the
 The `+adiscon1` suffix changes the **source package version** (e.g. `2.1.0+adiscon1-0adiscon1noble1`), not binary package names (`liblognorm5`, `liblognorm-dev`). Existing installations upgrade normally via `apt upgrade`.
 
 `auto_daily_project.sh` applies `+adiscon1` automatically when `ubuntu_orig_conflict.sh` detects a mismatch. It defaults to `debuild -sa` (CUSTOMBUILD is part of the upstream version, so each build needs its own orig). Pass a 5th argument `sd` only for packaging-only re-uploads when the orig is already on the PPA.
+
+### Production rsyslog Daily Stable versioning
+
+For `rsyslog` sent to `daily-stable`, the infrastructure producer must
+provide `RSYSLOG_DAILY_CALENDAR_VERSION` and the matching make-dist
+tarball with its internal `.tarball-version`. A missing or mismatched
+version is fatal. The package uses the calendar version and the usual
+Ubuntu package revision; no legacy timestamp is added to the upstream
+version. Before building, compare it against the published and pending
+rsyslog source versions for the targeted PPA suite. If the check cannot
+be completed or the candidate is not newer, refuse the upload.
+
+The former flow is retained for scheduled stable, experimental uploads,
+and the other projects. Roll out this consumer before the producer;
+the unconverted production rsyslog daily intentionally stops.
