@@ -30,10 +30,10 @@ do
 	for PLATFORM in focal jammy noble
 	do
 		echo BUILD $PROJECT for $PLATFORM
-		cd $INFRAHOME/repo/rsyslog-pkg-ubuntu/$PROJECT
+		cd "$INFRAHOME/repo/rsyslog-pkg-ubuntu/$PROJECT" || exit 1
 		rm -fv *.tar.gz
-		cp -v $INFRAHOME/repo/$PROJECT/*.tar.gz .
+		cp -v "$INFRAHOME/repo/$PROJECT/"*.tar.gz . || exit 1
 		echo DIR $INFRAHOME/repo/rsyslog-pkg-ubuntu/$PROJECT RUN: $INFRAHOME/repo/rsyslog-pkg-ubuntu/scripts/auto_daily_project.sh $PLATFORM $PPAREPO $PPABRANCH $CUSTOMBUILD
-		$INFRAHOME/repo/rsyslog-pkg-ubuntu/scripts/auto_daily_project.sh $PLATFORM $PPAREPO $PPABRANCH $CUSTOMBUILD
+		"$INFRAHOME/repo/rsyslog-pkg-ubuntu/scripts/auto_daily_project.sh" "$PLATFORM" "$PPAREPO" "$PPABRANCH" "$CUSTOMBUILD" || exit 1
 	done
 done
