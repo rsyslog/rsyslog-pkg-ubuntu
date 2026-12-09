@@ -1,7 +1,7 @@
 This package was debianized by Michael Biebl <biebl@debian.org> on
 Tue, 01 Apr 2008 21:48:30 +0200.
 
-It was downloaded from http://www.librelp.com/.
+It was downloaded from https://github.com/rsyslog/librelp/releases
 
 Upstream Author:
 
@@ -9,39 +9,38 @@ Upstream Author:
 
 Copyright:
 
-    Copyright 2008 by Rainer Gerhards and Adiscon GmbH
+    Copyright 2008-2026 by Rainer Gerhards and Adiscon GmbH, and the
+    contributors named in the version control history.
 
 License:
 
-    This package is free software; you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation; either version 3 of the License, or
-    (at your option) any later version.
+    librelp is licensed under the Apache License, Version 2.0
+    (SPDX-License-Identifier: Apache-2.0); 1.15.0 was the first fully
+    Apache-2.0 release.
 
-    This package is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
 
-    You should have received a copy of the GNU General Public License
-    along with this package; if not, write to the Free Software
-    Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301 USA
+        http://www.apache.org/licenses/LICENSE-2.0
 
-On Debian systems, the complete text of the GNU General
-Public License can be found in `/usr/share/common-licenses/GPL'.
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
 
+On Debian systems, the complete text of the Apache License, Version 2.0
+can be found in `/usr/share/common-licenses/Apache-2.0'.
 
-The documentation in the doc/ subdirectory is licensed under the GFDL.
+Earlier releases of librelp were licensed under the GNU General Public
+License, version 3 or later (1.14.0 already had part of its files under
+Apache-2.0). Those releases keep the licenses they were published under.
 
-    Permission is granted to copy, distribute and/or modify this document
-    under the terms of the GNU Free Documentation License, Version 1.3
-    or any later version published by the Free Software Foundation;
-    with no Invariant Sections, no Front-Cover Texts, and no Back-Cover Texts.
+Debian packaging (debian/*):
 
-On Debian systems, the complete text of the GNU Free Documentation
-License can be found in `/usr/share/common-licenses/GFDL'.
-
-
-The Debian packaging is (C) 2008, Michael Biebl <biebl@debian.org> and
-is licensed under the GPL, see above.
-
+    Copyright 2008 Michael Biebl <biebl@debian.org>, later changes by
+    Adiscon GmbH. The packaging keeps the license it was published
+    under, the GNU General Public License, version 3 or later. On Debian
+    systems, its complete text can be found in
+    `/usr/share/common-licenses/GPL-3'.
