@@ -1,0 +1,5 @@
+libestr (0.1.11-0adiscon1noble1) noble; urgency=medium
+
+  * Initial libestr package for Ubuntu 24.04 Noble
+
+ -- Florian Riedl <adiscon-pkg-maintainers@adiscon.com>  Mon, 01 Jul 2024 13:45:39 +0000

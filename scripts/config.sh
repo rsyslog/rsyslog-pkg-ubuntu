@@ -1,4 +1,4 @@
-PLATFORM="precise trusty xenial bionic eoan focal groovy jammy noble"
+PLATFORM="focal jammy noble resolute"
 ARCHTECT="amd64 i386 arm64 armhf"
 BRANCHES="v8-stable v8-stable-testing daily-stable"
 # OLD GPG KEY	AEF0CF8E
